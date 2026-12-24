@@ -7,32 +7,94 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
-    body { display: flex; height: 100vh; background: #0f172a; color: #f8fafc; }
+    body { display: flex; height: 100vh; background: #0f172a; color: #f8fafc; overflow: hidden; }
     #sidebar {
-      width: 340px; padding: 20px; overflow-y: auto;
+      width: 360px; padding: 18px; overflow-y: auto;
       border-right: 1px solid #1e293b; background: #0f172a;
+      display: flex; flex-direction: column; gap: 12px;
     }
-    h1 { font-size: 1.3rem; margin-bottom: 4px; color: #38bdf8; }
-    .subtitle { font-size: 0.85rem; color: #94a3b8; margin-bottom: 18px; }
+    h1 { font-size: 1.35rem; color: #38bdf8; }
+    .subtitle { font-size: 0.82rem; color: #94a3b8; margin-top: 2px; }
+
+    .upload-box {
+      border: 1.5px dashed #38bdf8; border-radius: 10px; padding: 12px;
+      text-align: center; background: #1e293b; cursor: pointer; transition: 0.2s;
+      font-size: 0.82rem; color: #cbd5e1;
+    }
+    .upload-box:hover, .upload-box.dragover { background: #1e3a5f; border-color: #7dd3fc; }
+    .upload-box strong { color: #38bdf8; display: block; margin-bottom: 2px; }
+    #gpx-upload { display: none; }
+
+    .city-filters { display: flex; flex-wrap: wrap; gap: 6px; }
+    .city-btn {
+      background: #1e293b; color: #cbd5e1; border: 1px solid #334155;
+      border-radius: 99px; padding: 4px 12px; font-size: 0.76rem; cursor: pointer;
+    }
+    .city-btn.active { background: #0284c7; color: #fff; border-color: #38bdf8; }
+
+    .controls {
+      background: #1e293b; border: 1px solid #334155; border-radius: 10px;
+      padding: 10px 12px; font-size: 0.8rem; color: #e2e8f0;
+    }
+    .controls label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+    #osm-status { margin-top: 6px; font-size: 0.75rem; color: #38bdf8; }
+    .legend { display: flex; gap: 12px; margin-top: 8px; font-size: 0.74rem; color: #94a3b8; }
+    .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; }
+
     .route-card {
       background: #1e293b; border: 1px solid #334155; border-radius: 10px;
-      padding: 14px; margin-bottom: 12px; cursor: pointer; transition: 0.2s;
+      padding: 13px; margin-bottom: 10px; cursor: pointer; transition: 0.2s;
     }
     .route-card:hover, .route-card.active { border-color: #38bdf8; background: #1e3a5f; }
     .badge {
-      display: inline-block; font-size: 0.72rem; padding: 2px 8px;
+      display: inline-block; font-size: 0.7rem; padding: 2px 8px;
       border-radius: 99px; background: #0284c7; color: #fff; margin-bottom: 6px;
     }
-    .route-title { font-weight: 600; font-size: 1rem; margin-bottom: 6px; }
-    .meta { font-size: 0.82rem; color: #cbd5e1; line-height: 1.5; }
-    .refresh-list { margin-top: 10px; padding-top: 8px; border-top: 1px solid #334155; font-size: 0.8rem; color: #94a3b8; }
+    .badge.custom { background: #7c3aed; }
+    .route-title { font-weight: 600; font-size: 0.96rem; margin-bottom: 5px; }
+    .meta { font-size: 0.8rem; color: #cbd5e1; line-height: 1.5; }
+    .tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+    .tag {
+      font-size: 0.7rem; background: #0f172a; color: #94a3b8;
+      border: 1px solid #334155; padding: 2px 7px; border-radius: 6px;
+    }
     #map { flex: 1; height: 100%; }
+
+    /* Mobile responsive layout */
+    @media (max-width: 768px) {
+      body { flex-direction: column-reverse; }
+      #sidebar { width: 100%; height: 48vh; border-right: none; border-top: 1px solid #1e293b; }
+      #map { height: 52vh; }
+    }
   </style>
 </head>
 <body>
   <div id="sidebar">
-    <h1>TrailPin</h1>
-    <p class="subtitle">Curated running route sequence + refreshments</p>
+    <div>
+      <h1>TrailPin</h1>
+      <p class="subtitle">Curated running route sequence + refreshments</p>
+    </div>
+
+    <div class="upload-box" id="drop-zone">
+      <strong>+ Drop or Upload Your .GPX</strong>
+      Instantly scan water, cafes &amp; pharmacies within 200m
+      <input type="file" id="gpx-upload" accept=".gpx" />
+    </div>
+
+    <div class="controls">
+      <label>
+        <input type="checkbox" id="toggle-osm" checked />
+        Auto-fetch real spots along route (200m)
+      </label>
+      <div id="osm-status">Select or upload a route to scan nearby spots...</div>
+      <div class="legend">
+        <span><i class="dot" style="background:#22c55e"></i>Start</span>
+        <span><i class="dot" style="background:#3b82f6"></i>Curated</span>
+        <span><i class="dot" style="background:#14b8a6"></i>Auto OSM</span>
+      </div>
+    </div>
+
+    <div class="city-filters" id="city-filters"></div>
     <div id="route-list">Loading routes...</div>
   </div>
   <div id="map"></div>
@@ -44,7 +106,41 @@
       attribution: '&copy; OpenStreetMap contributors'
     }).addTo(map);
 
-    let routeLayer = L.layerGroup().addTo(map);
+    const routeLayer = L.layerGroup().addTo(map);
+    const osmLayer = L.layerGroup().addTo(map);
+    const osmCache = {};
+    let allRoutes = [];
+    let activeCity = 'All';
+    let activeRoute = null;
+    let activePts = [];
+
+    const osmToggle = document.getElementById('toggle-osm');
+    const osmStatus = document.getElementById('osm-status');
+    const dropZone = document.getElementById('drop-zone');
+    const fileInput = document.getElementById('gpx-upload');
+
+    osmToggle.addEventListener('change', () => {
+      if (osmToggle.checked) {
+        osmLayer.addTo(map);
+        if (activeRoute) fetchAndRenderOSM(activeRoute, activePts);
+      } else {
+        map.removeLayer(osmLayer);
+        osmStatus.textContent = 'Auto spots hidden';
+      }
+    });
+
+    // Drag & drop + click upload handlers
+    dropZone.addEventListener('click', () => fileInput.click());
+    dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+    dropZone.addEventListener('drop', e => {
+      e.preventDefault();
+      dropZone.classList.remove('dragover');
+      if (e.dataTransfer.files[0]) handleUploadedGPX(e.dataTransfer.files[0]);
+    });
+    fileInput.addEventListener('change', e => {
+      if (e.target.files[0]) handleUploadedGPX(e.target.files[0]);
+    });
 
     function haversineKm(lat1, lon1, lat2, lon2) {
       const R = 6371, toRad = d => d * Math.PI / 180;
@@ -54,9 +150,16 @@
       return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
 
-    async function loadGPXStats(gpxPath) {
-      const res = await fetch(gpxPath);
-      const xmlText = await res.text();
+    function minDistanceToRouteKm(lat, lon, pts) {
+      let min = Infinity;
+      for (const p of pts) {
+        const d = haversineKm(lat, lon, p.lat, p.lon);
+        if (d < min) min = d;
+      }
+      return min;
+    }
+
+    function parseGPXText(xmlText) {
       const xml = new DOMParser().parseFromString(xmlText, 'application/xml');
       const pts = Array.from(xml.querySelectorAll('trkpt')).map(pt => ({
         lat: parseFloat(pt.getAttribute('lat')),
@@ -73,60 +176,219 @@
       return { pts, distKm: dist.toFixed(2), gainM: Math.round(gain) };
     }
 
+    async function loadGPXStats(route) {
+      if (route._rawXml) return parseGPXText(route._rawXml);
+      const res = await fetch(route.gpx_file);
+      const xmlText = await res.text();
+      return parseGPXText(xmlText);
+    }
+
+    function handleUploadedGPX(file) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const xmlText = reader.result;
+        const stats = parseGPXText(xmlText);
+        if (!stats.pts.length) {
+          alert('No trackpoints found in this GPX file.');
+          return;
+        }
+        const customRoute = {
+          id: 'custom-' + Date.now(),
+          city: 'Uploaded',
+          sequence_step: 'Custom',
+          name: file.name.replace(/\.gpx$/i, ''),
+          level: 'Test Run',
+          best_time: 'Anytime',
+          safety_tags: ['User Uploaded'],
+          refreshments: [],
+          _rawXml: xmlText,
+          _stats: stats,
+          _isCustom: true
+        };
+        allRoutes.unshift(customRoute);
+        activeCity = 'All';
+        renderCityFilters();
+        renderRouteList(customRoute.id);
+      };
+      reader.readAsText(file);
+    }
+
+    function formatCategory(tags) {
+      const mapLabel = {
+        cafe: '☕ Cafe',
+        drinking_water: '💧 Drinking Water',
+        pharmacy: '💊 Pharmacy',
+        fast_food: '🥪 Quick Bite',
+        toilets: '🚻 Restroom',
+        convenience: '🏪 Convenience Store',
+        beverages: '🥤 Juice / Drinks',
+        supermarket: '🛒 Supermarket'
+      };
+      return mapLabel[tags.amenity] || mapLabel[tags.shop] || '📍 Stop';
+    }
+
+    async function fetchAndRenderOSM(route, pts) {
+      osmLayer.clearLayers();
+      if (!osmToggle.checked) return;
+
+      if (osmCache[route.id]) {
+        plotOSMSpots(osmCache[route.id]);
+        return;
+      }
+
+      osmStatus.textContent = 'Scanning OpenStreetMap along route...';
+      const lats = pts.map(p => p.lat);
+      const lons = pts.map(p => p.lon);
+      const pad = 0.002;
+      const s = Math.min(...lats) - pad, n = Math.max(...lats) + pad;
+      const w = Math.min(...lons) - pad, e = Math.max(...lons) + pad;
+
+      const query = `
+        [out:json][timeout:15];
+        (
+          node["amenity"~"cafe|drinking_water|pharmacy|fast_food|toilets"](${s},${w},${n},${e});
+          node["shop"~"convenience|beverages|supermarket"](${s},${w},${n},${e});
+          way["amenity"~"cafe|drinking_water|pharmacy|fast_food|toilets"](${s},${w},${n},${e});
+          way["shop"~"convenience|beverages|supermarket"](${s},${w},${n},${e});
+        );
+        out center;
+      `;
+
+      try {
+        const res = await fetch('https://overpass-api.de/api/interpreter', {
+          method: 'POST',
+          body: 'data=' + encodeURIComponent(query)
+        });
+        if (!res.ok) throw new Error('Overpass API busy');
+        const data = await res.json();
+
+        const nearby = (data.elements || [])
+          .map(el => {
+            const lat = el.lat ?? el.center?.lat;
+            const lon = el.lon ?? el.center?.lon;
+            if (!lat || !lon) return null;
+            const distKm = minDistanceToRouteKm(lat, lon, pts);
+            if (distKm > 0.2) return null;
+            return {
+              lat, lon,
+              name: el.tags?.name || formatCategory(el.tags || {}),
+              category: formatCategory(el.tags || {}),
+              hours: el.tags?.opening_hours || 'Hours not listed',
+              distM: Math.round(distKm * 1000)
+            };
+          })
+          .filter(Boolean);
+
+        osmCache[route.id] = nearby;
+        plotOSMSpots(nearby);
+      } catch (err) {
+        osmStatus.textContent = 'OSM server busy — try again in a few seconds.';
+      }
+    }
+
+    function plotOSMSpots(spots) {
+      osmLayer.clearLayers();
+      spots.forEach(spot => {
+        L.circleMarker([spot.lat, spot.lon], {
+          radius: 7, color: '#0f766e', fillColor: '#14b8a6', fillOpacity: 0.9, weight: 2
+        })
+          .bindPopup(`<b>${spot.name}</b><br/>${spot.category}<br/>📏 ~${spot.distM}m from route<br/>⏰ ${spot.hours}`)
+          .addTo(osmLayer);
+      });
+      osmStatus.textContent = `Found ${spots.length} real OSM spots within 200m`;
+    }
+
     async function renderRoute(route, cardEl) {
       document.querySelectorAll('.route-card').forEach(c => c.classList.remove('active'));
-      cardEl.classList.add('active');
+      if (cardEl) cardEl.classList.add('active');
       routeLayer.clearLayers();
 
-      const { pts } = await loadGPXStats(route.gpx_file);
-      const latlngs = pts.map(p => [p.lat, p.lon]);
+      const stats = route._stats || await loadGPXStats(route);
+      route._stats = stats;
+      activeRoute = route;
+      activePts = stats.pts;
 
+      const latlngs = stats.pts.map(p => [p.lat, p.lon]);
       const polyline = L.polyline(latlngs, { color: '#f97316', weight: 5 }).addTo(routeLayer);
       map.fitBounds(polyline.getBounds(), { padding: [40, 40] });
 
-      // Start & End marker
-      L.circleMarker(latlngs[0], { radius: 7, color: '#22c55e', fillOpacity: 1 })
+      L.circleMarker(latlngs[0], { radius: 8, color: '#15803d', fillColor: '#22c55e', fillOpacity: 1 })
         .bindPopup('<b>Start / Finish</b>')
         .addTo(routeLayer);
 
-      // Refreshment pins
       (route.refreshments || []).forEach(r => {
         L.marker([r.lat, r.lng])
-          .bindPopup(`<b>${r.name}</b><br/>Type: ${r.type}<br/>Opens: ${r.opens_at} • @ ${r.km_mark} km`)
+          .bindPopup(`<b>${r.name}</b><br/>Curated • ${r.type}<br/>Opens: ${r.opens_at} • @ ${r.km_mark} km`)
           .addTo(routeLayer);
+      });
+
+      fetchAndRenderOSM(route, stats.pts);
+    }
+
+    function renderCityFilters() {
+      const cities = ['All', ...new Set(allRoutes.map(r => r.city))];
+      const container = document.getElementById('city-filters');
+      container.innerHTML = '';
+      cities.forEach(city => {
+        const btn = document.createElement('button');
+        btn.className = 'city-btn' + (city === activeCity ? ' active' : '');
+        btn.textContent = city;
+        btn.onclick = () => {
+          activeCity = city;
+          renderCityFilters();
+          renderRouteList();
+        };
+        container.appendChild(btn);
+      });
+    }
+
+    function renderRouteList(selectId = null) {
+      const listEl = document.getElementById('route-list');
+      listEl.innerHTML = '';
+
+      const filtered = activeCity === 'All'
+        ? allRoutes
+        : allRoutes.filter(r => r.city === activeCity);
+
+      filtered.forEach((route, idx) => {
+        const stats = route._stats;
+        const tagsHtml = (route.safety_tags || [])
+          .map(t => `<span class="tag">${t}</span>`)
+          .join('');
+
+        const card = document.createElement('div');
+        card.className = 'route-card';
+        card.innerHTML = `
+          <span class="badge ${route._isCustom ? 'custom' : ''}">
+            ${route._isCustom ? 'Uploaded GPX' : `Step ${route.sequence_step} • ${route.level}`}
+          </span>
+          <div class="route-title">${route.name}</div>
+          <div class="meta">
+            📍 ${route.city} • 📏 ${stats.distKm} km • ⛰️ +${stats.gainM}m<br/>
+            ⏰ Best time: ${route.best_time}
+          </div>
+          <div class="tags">${tagsHtml}</div>
+        `;
+        card.onclick = () => renderRoute(route, card);
+        listEl.appendChild(card);
+
+        if ((selectId && route.id === selectId) || (!selectId && idx === 0)) {
+          renderRoute(route, card);
+        }
       });
     }
 
     async function init() {
       const res = await fetch('data/routes.json');
-      const routes = await res.json();
-      const listEl = document.getElementById('route-list');
-      listEl.innerHTML = '';
-
-      for (const route of routes) {
-        const stats = await loadGPXStats(route.gpx_file);
-        const card = document.createElement('div');
-        card.className = 'route-card';
-        card.innerHTML = `
-          <span class="badge">Step ${route.sequence_step} • ${route.level}</span>
-          <div class="route-title">${route.name}</div>
-          <div class="meta">
-            📍 ${route.city}<br/>
-            📏 ${stats.distKm} km • ⛰️ +${stats.gainM}m gain<br/>
-            ⏰ Best time: ${route.best_time}
-          </div>
-          <div class="refresh-list">
-            🥤 ${route.refreshments.length} refreshment stops pinned
-          </div>
-        `;
-        card.onclick = () => renderRoute(route, card);
-        listEl.appendChild(card);
-
-        if (route.sequence_step === 1) renderRoute(route, card);
+      allRoutes = await res.json();
+      for (const route of allRoutes) {
+        route._stats = await loadGPXStats(route);
       }
+      renderCityFilters();
+      renderRouteList();
     }
 
     init();
   </script>
 </body>
-</html>
+</html>s

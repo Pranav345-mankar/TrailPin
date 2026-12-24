@@ -5,13 +5,19 @@
     "sequence_step": 1,
     "name": "Pune Morning Hill Loop",
     "level": "Intermediate",
+    "distance_km": 5.36,
+    "elevation_gain_m": 119,
     "best_time": "6:00 AM - 7:30 AM",
+    "safety_tags": [
+      "Rolling Hills",
+      "Morning Crowd"
+    ],
     "gpx_file": "data/gpx/route-01.gpx",
     "refreshments": [
       {
         "name": "Start Point Water / Chai Spot",
         "type": "hydration",
-        "km_mark": 0.0,
+        "km_mark": 0,
         "opens_at": "06:00",
         "lat": 18.474509,
         "lng": 73.849812
@@ -27,7 +33,7 @@
       {
         "name": "Downhill Juice / Refreshment Stop",
         "type": "juice",
-        "km_mark": 3.0,
+        "km_mark": 3,
         "opens_at": "06:30",
         "lat": 18.485131,
         "lng": 73.84988
