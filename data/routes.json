@@ -1,0 +1,37 @@
+[
+  {
+    "id": "route-01",
+    "city": "Pune",
+    "sequence_step": 1,
+    "name": "Pune Morning Hill Loop",
+    "level": "Intermediate",
+    "best_time": "6:00 AM - 7:30 AM",
+    "gpx_file": "data/gpx/route-01.gpx",
+    "refreshments": [
+      {
+        "name": "Start Point Water / Chai Spot",
+        "type": "hydration",
+        "km_mark": 0.0,
+        "opens_at": "06:00",
+        "lat": 18.474509,
+        "lng": 73.849812
+      },
+      {
+        "name": "Hill Top Rest Point",
+        "type": "water",
+        "km_mark": 1.4,
+        "opens_at": "05:30",
+        "lat": 18.477713,
+        "lng": 73.843033
+      },
+      {
+        "name": "Downhill Juice / Refreshment Stop",
+        "type": "juice",
+        "km_mark": 3.0,
+        "opens_at": "06:30",
+        "lat": 18.485131,
+        "lng": 73.84988
+      }
+    ]
+  }
+]
