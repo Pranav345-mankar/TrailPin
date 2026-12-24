@@ -1,0 +1,16 @@
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    container_name: trailpin-postgis
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: trailpin
+      POSTGRES_PASSWORD: trailpin_dev_password
+      POSTGRES_DB: trailpin
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgis_data:/var/lib/postgresql/data
+
+volumes:
+  postgis_data:
