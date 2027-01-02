@@ -4,6 +4,7 @@ import dotenv from 'dotenv';
 import { pool } from './db/pool';
 import { parseGPX } from './services/gpxParser';
 import { syncOsmForRouteIfNeeded } from './services/osmCache';
+import { isValidCity, isValidLevel } from './scripts/classifyRoute';
 
 dotenv.config();
 
@@ -16,27 +17,55 @@ app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok', service: 'trailpin-api' });
 });
 
-// 1. Get all routes sorted by city + progression step
+// 1. Get curated/OSM routes filtered by city and optional progression level, ordered by distance_km ASC
 app.get('/api/routes', async (req, res) => {
   try {
-    const city = req.query.city as string | undefined;
-    const params: any[] = [];
-    let where = '';
+    const rawCity = typeof req.query.city === 'string' ? req.query.city.trim().toLowerCase() : '';
+    const rawLevel = typeof req.query.level === 'string' ? req.query.level.trim().toLowerCase() : '';
 
-    if (city && city !== 'All') {
-      params.push(city);
-      where = 'WHERE city = $1';
+    const params: string[] = [];
+    const clauses: string[] = [];
+
+    if (rawCity && rawCity !== 'all') {
+      if (!isValidCity(rawCity)) {
+        return res.status(400).json({ error: 'Invalid city. Supported values: nagpur, pune' });
+      }
+      params.push(rawCity);
+      clauses.push(`LOWER(city) = $${params.length}`);
     }
+
+    if (rawLevel && rawLevel !== 'all') {
+      if (!isValidLevel(rawLevel)) {
+        return res.status(400).json({
+          error: 'Invalid level. Supported values: just_started, few_weeks, intermediate, challenge',
+        });
+      }
+      params.push(rawLevel);
+      clauses.push(`level = $${params.length}`);
+    }
+
+    const where = clauses.length > 0 ? `WHERE ${clauses.join(' AND ')}` : '';
 
     const { rows } = await pool.query(
       `SELECT
-         id, city, sequence_step, name, level,
-         distance_km, elevation_gain_m, best_time, safety_tags,
+         id,
+         LOWER(city) AS city,
+         sequence_step,
+         name,
+         level,
+         COALESCE(slug, 'legacy-' || id) AS slug,
+         distance_km,
+         elevation_gain_m,
+         COALESCE(source_type, 'curated') AS source_type,
+         COALESCE(surface, 'mixed') AS surface,
+         notes,
+         best_time,
+         safety_tags,
          ST_AsGeoJSON(geom)::json AS geojson,
          elevation_profile
        FROM routes
        ${where}
-       ORDER BY city ASC, sequence_step ASC`,
+       ORDER BY distance_km ASC, name ASC`,
       params
     );
 
@@ -47,10 +76,10 @@ app.get('/api/routes', async (req, res) => {
   }
 });
 
-// 2. Get refreshments within radius (default 200m) using PostGIS GIST spatial index
-app.get('/api/routes/:id/refreshments', async (req, res) => {
+// 2. Get refreshment spots within radius (default 200m) using PostGIS GIST spatial index + 7-day OSM cache
+async function handleGetRouteSpots(req: express.Request, res: express.Response) {
   try {
-    const { id } = req.params;
+    const id = String(req.params.id);
     const radiusM = Math.min(Number(req.query.radius) || 200, 1000);
 
     const syncedFresh = await syncOsmForRouteIfNeeded(id);
@@ -84,7 +113,10 @@ app.get('/api/routes/:id/refreshments', async (req, res) => {
     console.error(err);
     res.status(500).json({ error: 'Spatial query failed' });
   }
-});
+}
+
+app.get('/api/routes/:id/refreshments', handleGetRouteSpots);
+app.get('/api/routes/:id/spots', handleGetRouteSpots);
 
 // 3. Community-pinned refreshment spot (for spots OSM misses like nariyal pani / water cooler)
 app.post('/api/refreshments', async (req, res) => {

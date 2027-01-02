@@ -1,0 +1,9 @@
+{
+  "nagpur-walkers-street-loop": {
+    "name": "Walkers Street Morning Loop",
+    "level": "just_started",
+    "surface": "asphalt",
+    "best_time": "5:30 AM - 7:30 AM",
+    "notes": "Starter sample entry — replace with live data using npm run pull:osm -- --city=nagpur. Flat, shaded, and well lit early morning."
+  }
+}
