@@ -31,11 +31,11 @@ export function ElevationChart({ points, onHoverPoint }: Props) {
           <i className="dot" style={{ background: '#ef4444', marginLeft: 8 }} /> Steep (&gt;6%)
         </span>
       </div>
-      <div style={{ width: '100%', height: 135 }}>
+      <div style={{ width: '100%', height: 84 }}>
         <ResponsiveContainer>
           <AreaChart
             data={data}
-            margin={{ top: 8, right: 16, left: -16, bottom: 0 }}
+            margin={{ top: 4, right: 14, left: -18, bottom: 0 }}
             onMouseMove={(state: any) => {
               const idx = Number(state?.activeTooltipIndex);
               if (!Number.isNaN(idx) && data[idx]) {

@@ -11,6 +11,63 @@
     "level": "just_started",
     "surface": "park_path",
     "best_time": "5:30 AM - 8:00 AM",
-    "notes": "Starter sample entry — refresh with npm run pull:osm -- --city=pune. Flat paved park loop ideal for first runs."
+    "notes": "Flat paved park loop ideal for first runs and easy shakeouts."
+  },
+  "pune-pashan-lake-baner-loop": {
+    "name": "Pashan Lake – Baner Loop",
+    "level": "few_weeks",
+    "surface": "asphalt",
+    "best_time": "5:45 AM - 7:45 AM",
+    "notes": "Cool lakeside morning air with gentle rollers along Sus Rd and Baner–Pashan Link."
+  },
+  "pune-empress-garden-race-course-5k": {
+    "name": "Empress Garden – Pune Race Course 5K",
+    "level": "few_weeks",
+    "surface": "asphalt",
+    "best_time": "5:45 AM - 7:45 AM",
+    "notes": "Flat, green Camp loop around Empress Botanical Garden and Race Course Rd. Well lit early morning."
+  },
+  "pune-sppu-senapati-bapat-10k": {
+    "name": "SPPU (Pune University) – Senapati Bapat 10K",
+    "level": "intermediate",
+    "surface": "asphalt",
+    "best_time": "5:30 AM - 7:30 AM",
+    "notes": "Fast tree-lined urban 10K linking University Circle, SB Rd, Law College Rd, and FC Rd. Plenty of cafes open by 7 AM."
+  },
+  "pune-vetal-tekdi-law-college-pashan-10k": {
+    "name": "Vetal Tekdi – Law College – Pashan 10K",
+    "level": "intermediate",
+    "surface": "mixed",
+    "best_time": "6:00 AM - 8:00 AM",
+    "notes": "Hilly mixed run past ARAI / Vetal Tekdi access, Gokhalenagar, and Pashan Rd. Great strength builder."
+  },
+  "pune-classic-half-marathon-21k": {
+    "name": "Pune Classic Half Marathon 21K",
+    "level": "challenge",
+    "surface": "asphalt",
+    "best_time": "5:00 AM - 7:30 AM",
+    "notes": "Iconic Pune 21K loop from Sarasbaug via Deccan, FC Rd, SPPU, Aundh, Baner, Pashan, and SB Rd. Start by 5:15 AM to beat traffic."
+  },
+  "pune-taljai-parvati-sinhagad-endurance-16k": {
+    "name": "Taljai – Parvati – Sinhagad Rd 16K Endurance",
+    "level": "challenge",
+    "surface": "mixed",
+    "best_time": "5:30 AM - 7:45 AM",
+    "notes": "South Pune rolling hill endurance loop past Parvati foothills, Sahakarnagar, Taljai access, and Bibwewadi. Carry electrolytes."
+  },
+  "pune-pizza-shop-jogging-loop": {
+    "exclude": true
+  },
+  "pune-club-house-jogging-loop": {
+    "exclude": true
+  },
+  "pune-bho-jogging-loop": {
+    "exclude": true
+  },
+  "pune-hill-jogging-loop": {
+    "exclude": true
+  },
+  "pune-children-park-jogging-loop": {
+    "exclude": true
   }
 }

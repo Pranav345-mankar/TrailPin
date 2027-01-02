@@ -39,13 +39,7 @@ async function seed() {
         (id, slug, city, sequence_step, name, level, distance_km, elevation_gain_m, source_type, surface, notes, best_time, safety_tags, geom, elevation_profile)
        VALUES
         ($1, $2, $3, $4, $5, $6, $7, $8, 'curated', $9, $10, $11, $12, ST_GeogFromText($13), $14)
-       ON CONFLICT (slug) DO UPDATE SET
-        name = EXCLUDED.name,
-        level = EXCLUDED.level,
-        distance_km = EXCLUDED.distance_km,
-        elevation_gain_m = EXCLUDED.elevation_gain_m,
-        geom = EXCLUDED.geom,
-        elevation_profile = EXCLUDED.elevation_profile`,
+       ON CONFLICT (id) DO NOTHING`,
       [
         id,
         slug,

@@ -4,6 +4,48 @@
     "level": "just_started",
     "surface": "asphalt",
     "best_time": "5:30 AM - 7:30 AM",
-    "notes": "Starter sample entry — replace with live data using npm run pull:osm -- --city=nagpur. Flat, shaded, and well lit early morning."
+    "notes": "Flat, shaded, and well lit early morning loop around Walkers Street."
+  },
+  "nagpur-walkers-street-civil-lines-loop": {
+    "name": "Walkers Street – Civil Lines Loop",
+    "level": "few_weeks",
+    "surface": "asphalt",
+    "best_time": "5:30 AM - 7:30 AM",
+    "notes": "Tree-lined heritage avenues with minimal traffic before 7 AM. Chai & water stalls near GPO Square."
+  },
+  "nagpur-futala-lake-telankhedi-loop": {
+    "name": "Futala Lake – Telankhedi Loop",
+    "level": "few_weeks",
+    "surface": "asphalt",
+    "best_time": "5:45 AM - 7:30 AM",
+    "notes": "Breezy lakeside asphalt loop with wide footpaths and vibrant morning runner crowd."
+  },
+  "nagpur-seminary-hills-japanese-garden-10k": {
+    "name": "Seminary Hills – Japanese Garden – Civil Lines 10K",
+    "level": "intermediate",
+    "surface": "mixed",
+    "best_time": "5:45 AM - 7:45 AM",
+    "notes": "Rolling climbs up TV Tower Rd paired with shaded Civil Lines flats. Carry a small water bottle."
+  },
+  "nagpur-ambazari-vnit-futala-10k": {
+    "name": "Ambazari Lake – VNIT – Futala 10K",
+    "level": "intermediate",
+    "surface": "asphalt",
+    "best_time": "5:30 AM - 7:30 AM",
+    "notes": "Classic West Nagpur lake-to-lake connector passing Ambazari Garden, VNIT, and Futala."
+  },
+  "nagpur-classic-half-marathon-21k": {
+    "name": "Nagpur Classic Half Marathon 21K",
+    "level": "challenge",
+    "surface": "asphalt",
+    "best_time": "5:00 AM - 7:30 AM",
+    "notes": "Signature 21K city loop covering Futala, Ambazari, VNIT, Deekshabhoomi, Dhantoli, and Zero Mile. Start early to beat heat."
+  },
+  "nagpur-seminary-hills-gorewada-endurance-16k": {
+    "name": "Seminary Hills – Gorewada Endurance 16K",
+    "level": "challenge",
+    "surface": "mixed",
+    "best_time": "5:15 AM - 7:45 AM",
+    "notes": "Long rolling endurance run out toward Gorewada Lakefront along Katol Rd. Hydrate at Civil Lines before heading out."
   }
 }

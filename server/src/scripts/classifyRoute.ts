@@ -120,18 +120,18 @@ export function computeElevationGainM(
  * Pure 4-level auto-classification for curated and OSM running routes.
  *
  * Rules:
- * - challenge:    distance_km > 10.0 OR elevation_gain_m > 150
- * - just_started: surface === 'track' OR (distance_km <= 2.5 AND elevation_gain_m < 25)
- * - intermediate: (distance_km > 5.0 && distance_km <= 10.0) OR (elevation_gain_m >= 60 && elevation_gain_m <= 150)
- * - few_weeks:    distance_km > 2.5 && distance_km <= 5.0 AND elevation_gain_m < 60
- *                 (also handles punchy short routes with distance_km <= 2.5 and 25 <= gain < 60)
+ * - challenge:    distance_km > 14.0 OR elevation_gain_m > 160
+ * - just_started: surface === 'track' OR (distance_km <= 3.0 AND elevation_gain_m < 30)
+ * - intermediate: (distance_km > 7.0 && distance_km <= 14.0) OR (elevation_gain_m >= 75 && elevation_gain_m <= 160)
+ * - few_weeks:    distance_km > 3.0 && distance_km <= 7.0 AND elevation_gain_m < 75
+ *                 (also handles punchy short routes with distance_km <= 3.0 and 30 <= gain < 75)
  */
 export function classifyRoute(input: ClassifyRouteInput): RouteLevel {
   const distanceKm = Math.max(0, Number(input.distance_km) || 0);
   const gainM = Math.max(0, Number(input.elevation_gain_m) || 0);
   const surface = normalizeSurface(input.surface);
 
-  if (distanceKm > 10.0 || gainM > 150) {
+  if (distanceKm > 14.0 || gainM > 160) {
     return 'challenge';
   }
 
@@ -139,19 +139,19 @@ export function classifyRoute(input: ClassifyRouteInput): RouteLevel {
     return 'just_started';
   }
 
-  if ((distanceKm > 5.0 && distanceKm <= 10.0) || (gainM >= 60 && gainM <= 150)) {
+  if ((distanceKm > 7.0 && distanceKm <= 14.0) || (gainM >= 75 && gainM <= 160)) {
     return 'intermediate';
   }
 
-  if (distanceKm > 2.5 && distanceKm <= 5.0 && gainM < 60) {
+  if (distanceKm > 3.0 && distanceKm <= 7.0 && gainM < 75) {
     return 'few_weeks';
   }
 
-  if (distanceKm <= 2.5 && gainM < 25) {
+  if (distanceKm <= 3.0 && gainM < 30) {
     return 'just_started';
   }
 
-  // Remaining slice: short (<= 2.5 km) with moderate climb (25m to < 60m)
+  // Remaining slice: short (<= 3.0 km) with moderate climb (30m to < 75m)
   return 'few_weeks';
 }
 

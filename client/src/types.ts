@@ -1,3 +1,15 @@
+export type CityKey = 'nagpur' | 'pune';
+
+export type RouteLevel =
+  | 'just_started'
+  | 'few_weeks'
+  | 'intermediate'
+  | 'challenge';
+
+export type RouteSourceType = 'curated' | 'osm';
+
+export type RouteSurface = 'track' | 'asphalt' | 'park_path' | 'trail' | 'mixed';
+
 export interface TrackPoint {
   lat: number;
   lon: number;
@@ -7,21 +19,24 @@ export interface TrackPoint {
 
 export interface RouteItem {
   id: string;
-  city: string;
+  slug: string;
+  city: CityKey;
   sequence_step: number;
   name: string;
-  level: 'Beginner' | 'Intermediate' | 'Advanced';
+  level: RouteLevel;
   distance_km: number;
   elevation_gain_m: number;
+  source_type: RouteSourceType;
+  surface: RouteSurface;
+  notes?: string | null;
   best_time: string;
   safety_tags: string[];
   geojson: {
     type: 'LineString';
+    /** GeoJSON strict order: [longitude, latitude] */
     coordinates: [number, number][];
   };
   elevation_profile: TrackPoint[];
-  _isUploaded?: boolean;
-  _uploadedSpots?: RefreshmentSpot[];
 }
 
 export interface RefreshmentSpot {

@@ -12,65 +12,74 @@ describe('classifyRoute', () => {
       classifyRoute({ distance_km: 0.4, elevation_gain_m: 1, surface: 'track' })
     ).toBe('just_started');
     expect(
-      classifyRoute({ distance_km: 3.2, elevation_gain_m: 5, surface: 'track' })
+      classifyRoute({ distance_km: 3.5, elevation_gain_m: 5, surface: 'track' })
     ).toBe('just_started');
   });
 
-  it('classifies short flat routes (<= 2.5km and < 25m gain) as just_started', () => {
+  it('classifies short flat routes (<= 3.0km and < 30m gain) as just_started', () => {
     expect(
       classifyRoute({ distance_km: 1.2, elevation_gain_m: 8, surface: 'park_path' })
     ).toBe('just_started');
     expect(
-      classifyRoute({ distance_km: 2.5, elevation_gain_m: 24.9, surface: 'asphalt' })
+      classifyRoute({ distance_km: 3.0, elevation_gain_m: 29.9, surface: 'asphalt' })
     ).toBe('just_started');
   });
 
-  it('classifies 2.5–5.0km routes with < 60m gain as few_weeks', () => {
+  it('classifies 3.0–7.0km routes with < 75m gain as few_weeks', () => {
     expect(
-      classifyRoute({ distance_km: 2.6, elevation_gain_m: 15, surface: 'park_path' })
+      classifyRoute({ distance_km: 3.1, elevation_gain_m: 15, surface: 'park_path' })
     ).toBe('few_weeks');
     expect(
-      classifyRoute({ distance_km: 5.0, elevation_gain_m: 59, surface: 'asphalt' })
+      classifyRoute({ distance_km: 5.5, elevation_gain_m: 42, surface: 'asphalt' })
     ).toBe('few_weeks');
-  });
-
-  it('classifies short punchy climbs (<= 2.5km, 25–59m gain) as few_weeks', () => {
     expect(
-      classifyRoute({ distance_km: 2.0, elevation_gain_m: 40, surface: 'trail' })
+      classifyRoute({ distance_km: 7.0, elevation_gain_m: 74, surface: 'asphalt' })
     ).toBe('few_weeks');
   });
 
-  it('classifies 5.0–10.0km routes or 60–150m gain as intermediate', () => {
+  it('classifies short punchy climbs (<= 3.0km, 30–74m gain) as few_weeks', () => {
     expect(
-      classifyRoute({ distance_km: 5.1, elevation_gain_m: 20, surface: 'asphalt' })
+      classifyRoute({ distance_km: 2.2, elevation_gain_m: 50, surface: 'trail' })
+    ).toBe('few_weeks');
+  });
+
+  it('classifies 7.0–14.0km routes or 75–160m gain as intermediate', () => {
+    expect(
+      classifyRoute({ distance_km: 7.1, elevation_gain_m: 25, surface: 'asphalt' })
     ).toBe('intermediate');
     expect(
-      classifyRoute({ distance_km: 10.0, elevation_gain_m: 50, surface: 'mixed' })
+      classifyRoute({ distance_km: 10.5, elevation_gain_m: 60, surface: 'asphalt' })
     ).toBe('intermediate');
     expect(
-      classifyRoute({ distance_km: 3.5, elevation_gain_m: 60, surface: 'trail' })
+      classifyRoute({ distance_km: 14.0, elevation_gain_m: 50, surface: 'mixed' })
+    ).toBe('intermediate');
+    expect(
+      classifyRoute({ distance_km: 4.5, elevation_gain_m: 75, surface: 'trail' })
     ).toBe('intermediate');
     expect(
       classifyRoute({ distance_km: 5.36, elevation_gain_m: 119, surface: 'trail' })
     ).toBe('intermediate');
     expect(
-      classifyRoute({ distance_km: 4.0, elevation_gain_m: 150, surface: 'trail' })
+      classifyRoute({ distance_km: 6.0, elevation_gain_m: 160, surface: 'trail' })
     ).toBe('intermediate');
   });
 
-  it('classifies routes > 10.0km or > 150m gain as challenge', () => {
+  it('classifies routes > 14.0km or > 160m gain as challenge', () => {
     expect(
-      classifyRoute({ distance_km: 10.1, elevation_gain_m: 30, surface: 'asphalt' })
+      classifyRoute({ distance_km: 14.1, elevation_gain_m: 35, surface: 'asphalt' })
     ).toBe('challenge');
     expect(
-      classifyRoute({ distance_km: 4.2, elevation_gain_m: 151, surface: 'trail' })
+      classifyRoute({ distance_km: 16.5, elevation_gain_m: 120, surface: 'trail' })
     ).toBe('challenge');
     expect(
-      classifyRoute({ distance_km: 12.5, elevation_gain_m: 210, surface: 'trail' })
+      classifyRoute({ distance_km: 21.1, elevation_gain_m: 110, surface: 'asphalt' })
+    ).toBe('challenge');
+    expect(
+      classifyRoute({ distance_km: 4.2, elevation_gain_m: 161, surface: 'trail' })
     ).toBe('challenge');
     // Extreme climb on a track still becomes challenge
     expect(
-      classifyRoute({ distance_km: 1.0, elevation_gain_m: 165, surface: 'track' })
+      classifyRoute({ distance_km: 1.0, elevation_gain_m: 175, surface: 'track' })
     ).toBe('challenge');
   });
 });
@@ -83,7 +92,6 @@ describe('computeElevationGainM', () => {
 
   it('accumulates genuine climbs that exceed the hysteresis threshold', () => {
     const hill = [600, 601, 603.5, 602.5, 607, 610, 604, 614];
-    // 600 -> 603.5 (+3.5), dip to 602.5 resets anchor, -> 607 (+4.5), -> 610 (+3), dip to 604, -> 614 (+10)
     expect(computeElevationGainM(hill, 2.0)).toBe(21);
   });
 
@@ -98,7 +106,7 @@ describe('applyRouteMetaOverride', () => {
     slug: 'nagpur-walkers-street-loop',
     city: 'nagpur' as const,
     name: 'Walkers Street OSM',
-    distance_km: 3.4,
+    distance_km: 3.8,
     elevation_gain_m: 12,
     surface: 'park_path' as const,
     source_type: 'osm' as const,
@@ -129,7 +137,7 @@ describe('applyRouteMetaOverride', () => {
 
 describe('slugify', () => {
   it('builds clean URL-safe slugs', () => {
-    expect(slugify("Ambazari Park — Jogging Loop (West)")).toBe(
+    expect(slugify('Ambazari Park — Jogging Loop (West)')).toBe(
       'ambazari-park-jogging-loop-west'
     );
   });

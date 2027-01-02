@@ -233,6 +233,24 @@ async function feedCity() {
   const manualRoutes = loadManualGpxRoutes(city, manualDir, metaMap);
   const osmRoutes = loadOsmRoutes(city, osmPath, metaMap);
 
+  // Clean up any previously inserted routes explicitly flagged with exclude: true
+  const excludedSlugs = Object.entries(metaMap)
+    .filter(([, meta]) => meta?.exclude)
+    .map(([slug]) => slugify(slug))
+    .filter(Boolean);
+
+  if (excludedSlugs.length > 0) {
+    const delRes = await pool.query(
+      `DELETE FROM routes WHERE LOWER(city) = $1 AND slug = ANY($2::text[])`,
+      [city, excludedSlugs]
+    );
+    if ((delRes.rowCount ?? 0) > 0) {
+      console.log(
+        `  🗑️  Removed ${delRes.rowCount} excluded junk route(s) for ${city} from DB.`
+      );
+    }
+  }
+
   // Deduplicate by slug — manual GPX always wins over OSM if both share a slug
   const bySlug = new Map<string, FeedableRoute>();
   for (const r of osmRoutes) bySlug.set(r.slug, r);

@@ -11,6 +11,7 @@
     "migrate": "tsx src/db/migrate.ts",
     "pull:osm": "tsx src/scripts/pullOsm.ts",
     "feed:city": "tsx src/scripts/feedCity.ts",
+    "gen:routes": "tsx src/scripts/generateLongRoutes.ts",
     "start": "node dist/index.js"
   },
   "keywords": [],

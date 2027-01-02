@@ -1,14 +1,18 @@
 import { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import type { RefreshmentSpot, RouteItem, TrackPoint } from '../types';
+import type { CityKey, RefreshmentSpot, RouteItem, TrackPoint } from '../types';
+
+const CITY_CENTERS: Record<CityKey, [number, number]> = {
+  nagpur: [21.1458, 79.0882],
+  pune: [18.5204, 73.8567],
+};
 
 interface Props {
+  activeCity: CityKey;
   route: RouteItem | null;
   spots: RefreshmentSpot[];
   hoveredPoint: TrackPoint | null;
-  pinMode: boolean;
-  onMapClickForPin: (lat: number, lng: number) => void;
 }
 
 function getSlopeColor(p1: TrackPoint, p2: TrackPoint): string {
@@ -20,55 +24,49 @@ function getSlopeColor(p1: TrackPoint, p2: TrackPoint): string {
   return '#22c55e'; // Flat / downhill
 }
 
-export function MapView({
-  route,
-  spots,
-  hoveredPoint,
-  pinMode,
-  onMapClickForPin,
-}: Props) {
+export function MapView({ activeCity, route, spots, hoveredPoint }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   const routeLayerRef = useRef<L.LayerGroup | null>(null);
   const spotsLayerRef = useRef<L.LayerGroup | null>(null);
   const hoverMarkerRef = useRef<L.CircleMarker | null>(null);
-  const pinModeRef = useRef(pinMode);
-
-  pinModeRef.current = pinMode;
+  const initialCityRef = useRef<CityKey>(activeCity);
+  const prevCityRef = useRef<CityKey>(activeCity);
 
   // Initialize Leaflet map once
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
 
-    const map = L.map(containerRef.current).setView([18.478, 73.847], 14);
+    const map = L.map(containerRef.current).setView(
+      CITY_CENTERS[initialCityRef.current],
+      13
+    );
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; OpenStreetMap contributors',
     }).addTo(map);
 
     routeLayerRef.current = L.layerGroup().addTo(map);
     spotsLayerRef.current = L.layerGroup().addTo(map);
-
-    map.on('click', (e: L.LeafletMouseEvent) => {
-      if (pinModeRef.current) {
-        onMapClickForPin(e.latlng.lat, e.latlng.lng);
-      }
-    });
-
     mapRef.current = map;
+
     return () => {
       map.remove();
       mapRef.current = null;
     };
-  }, [onMapClickForPin]);
+  }, []);
 
-  // Update cursor when pin mode is active
+  // Smoothly fly to selected city center when user switches cities
   useEffect(() => {
-    if (containerRef.current) {
-      containerRef.current.style.cursor = pinMode ? 'crosshair' : '';
-    }
-  }, [pinMode]);
+    const map = mapRef.current;
+    if (!map) return;
 
-  // Draw selected route with gradient colors
+    if (prevCityRef.current !== activeCity) {
+      prevCityRef.current = activeCity;
+      map.flyTo(CITY_CENTERS[activeCity], 13, { duration: 1.0 });
+    }
+  }, [activeCity]);
+
+  // Draw selected route with slope-colored gradient polyline
   useEffect(() => {
     const map = mapRef.current;
     const layer = routeLayerRef.current;
@@ -78,6 +76,7 @@ export function MapView({
     if (!route) return;
 
     const pts = route.elevation_profile || [];
+    // GeoJSON strictly uses [lon, lat]; Leaflet expects [lat, lon]
     const latlngs: [number, number][] = pts.length
       ? pts.map((p) => [p.lat, p.lon])
       : route.geojson.coordinates.map(([lon, lat]) => [lat, lon]);
@@ -109,10 +108,13 @@ export function MapView({
       .bindPopup(`<b>Start / Finish</b><br/>${route.name}`)
       .addTo(layer);
 
-    map.fitBounds(L.latLngBounds(latlngs), { padding: [36, 36] });
+    map.fitBounds(L.latLngBounds(latlngs), {
+      paddingTopLeft: [40, 40],
+      paddingBottomRight: [40, 96],
+    });
   }, [route]);
 
-  // Draw PostGIS refreshment spots
+  // Draw PostGIS refreshment spots (within 200m)
   useEffect(() => {
     const layer = spotsLayerRef.current;
     if (!layer) return;
@@ -135,8 +137,8 @@ export function MapView({
         .bindPopup(
           `<b>${spot.name}</b><br/>
            ${spot.category} • <i>${spot.source}</i><br/>
-           ${spot.distance_m != null ? `📏 ~${spot.distance_m}m from route<br/>` : ''}
-           ⏰ ${spot.opens_at}`
+           ${spot.distance_m != null ? `~${spot.distance_m}m from route<br/>` : ''}
+           ${spot.opens_at}`
         )
         .addTo(layer);
     });

@@ -36,12 +36,19 @@ const CITY_BBOXES: Record<CityKey, BBox> = {
 
 const OVERPASS_ENDPOINTS = [
   'https://overpass-api.de/api/interpreter',
+  'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
   'https://overpass.kumi.systems/api/interpreter',
 ];
 
+const OVERPASS_QUERY_DELAY_MS = 3000;
+const OVERPASS_RETRY_DELAY_MS = 5000;
+const OVERPASS_MAX_RETRIES = 2;
+const OVERPASS_RETRY_STATUSES = new Set([429, 502, 503, 504]);
+const REQUEST_USER_AGENT = 'TrailPin-RouteBuilder/1.0';
+
 const OPEN_METEO_URL = 'https://api.open-meteo.com/v1/elevation';
 const OPEN_METEO_CHUNK_SIZE = 80;
-const OPEN_METEO_DELAY_MS = 300;
+const OPEN_METEO_DELAY_MS = 1200;
 const MAX_ENRICHED_POINTS = 240;
 
 interface LatLon {
@@ -269,22 +276,50 @@ function downsamplePoints(pts: LatLon[], maxPoints: number): LatLon[] {
 
 async function fetchOverpass(query: string): Promise<OverpassElement[]> {
   let lastError: unknown;
+  let retriesUsed = 0;
 
-  for (const endpoint of OVERPASS_ENDPOINTS) {
+  for (let i = 0; i < OVERPASS_ENDPOINTS.length; i++) {
+    const endpoint = OVERPASS_ENDPOINTS[i];
+    const hasNext = i < OVERPASS_ENDPOINTS.length - 1;
+
     try {
       const res = await fetch(endpoint, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+          'User-Agent': REQUEST_USER_AGENT,
+        },
         body: 'data=' + encodeURIComponent(query),
       });
+
       if (!res.ok) {
         lastError = new Error(`Overpass ${endpoint} returned HTTP ${res.status}`);
+        if (OVERPASS_RETRY_STATUSES.has(res.status)) {
+          if (!hasNext || retriesUsed >= OVERPASS_MAX_RETRIES) {
+            break;
+          }
+          retriesUsed++;
+          console.warn(
+            `  ⚠️ Overpass ${endpoint} returned HTTP ${res.status}. Waiting ${OVERPASS_RETRY_DELAY_MS}ms before trying next mirror (retry ${retriesUsed}/${OVERPASS_MAX_RETRIES})...`
+          );
+          await sleep(OVERPASS_RETRY_DELAY_MS);
+          continue;
+        }
         continue;
       }
+
       const data = (await res.json()) as { elements?: OverpassElement[] };
       return data.elements || [];
     } catch (err) {
       lastError = err;
+      if (!hasNext || retriesUsed >= OVERPASS_MAX_RETRIES) {
+        break;
+      }
+      retriesUsed++;
+      console.warn(
+        `  ⚠️ Overpass ${endpoint} request failed. Waiting ${OVERPASS_RETRY_DELAY_MS}ms before trying next mirror (retry ${retriesUsed}/${OVERPASS_MAX_RETRIES})...`
+      );
+      await sleep(OVERPASS_RETRY_DELAY_MS);
     }
   }
 
@@ -309,11 +344,17 @@ async function fetchElevations(pts: LatLon[]): Promise<number[]> {
 
     let chunkEles: number[] | null = null;
 
-    for (let attempt = 0; attempt < 2; attempt++) {
+    for (let attempt = 0; attempt < 3; attempt++) {
       try {
-        const res = await fetch(url);
+        const res = await fetch(url, {
+          headers: { 'User-Agent': REQUEST_USER_AGENT },
+        });
         if (!res.ok) {
-          await sleep(600);
+          const waitMs = res.status === 429 ? 3000 * (attempt + 1) : 1500;
+          console.warn(
+            `  ⚠️ Open-Meteo returned HTTP ${res.status} (attempt ${attempt + 1}/3). Waiting ${waitMs}ms...`
+          );
+          await sleep(waitMs);
           continue;
         }
         const data = (await res.json()) as { elevation?: number[] };
@@ -324,7 +365,7 @@ async function fetchElevations(pts: LatLon[]): Promise<number[]> {
           break;
         }
       } catch {
-        await sleep(600);
+        await sleep(1500);
       }
     }
 
@@ -378,10 +419,24 @@ async function main() {
     out geom;
   `;
 
-  const [primaryElements, parkElements] = await Promise.all([
-    fetchOverpass(trackAndRelationQuery),
-    fetchOverpass(parksQuery),
-  ]);
+  // Run Overpass queries sequentially with a cooldown delay to avoid HTTP 429 rate limits
+  const overpassQueries = [
+    { label: 'tracks & route relations', query: trackAndRelationQuery },
+    { label: 'named parks & footpaths', query: parksQuery },
+  ];
+  const queryResults: OverpassElement[][] = [];
+
+  for (let i = 0; i < overpassQueries.length; i++) {
+    const { label, query } = overpassQueries[i];
+    console.log(`  → Fetching ${label} (${i + 1}/${overpassQueries.length})...`);
+    queryResults.push(await fetchOverpass(query));
+    if (i < overpassQueries.length - 1) {
+      console.log(`  ⏳ Waiting ${OVERPASS_QUERY_DELAY_MS}ms before next Overpass request...`);
+      await sleep(OVERPASS_QUERY_DELAY_MS);
+    }
+  }
+
+  const [primaryElements, parkElements] = queryResults;
 
   const rawCandidates: Array<{
     osm_id: string;
