@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { pool } from './pool';
 import { parseGPX } from '../services/gpxParser';
+import { classifyRoute, slugify } from '../scripts/classifyRoute';
 
 const DATA_DIR = path.resolve(__dirname, '../../../data');
 const GPX_DIR = path.join(DATA_DIR, 'gpx');
@@ -25,13 +26,20 @@ async function seed() {
     const meta = metadataByFile[file] || {};
 
     const id = meta.id || file.replace(/\.gpx$/i, '').toLowerCase();
+    const city = String(meta.city || parsed.city).trim().toLowerCase();
+    const slug = meta.slug ? slugify(meta.slug) : slugify(`${city}-${id}`);
+    const level = classifyRoute({
+      distance_km: parsed.distanceKm,
+      elevation_gain_m: parsed.elevationGainM,
+      surface: meta.surface || 'mixed',
+    });
 
     await pool.query(
       `INSERT INTO routes
-        (id, city, sequence_step, name, level, distance_km, elevation_gain_m, best_time, safety_tags, geom, elevation_profile)
+        (id, slug, city, sequence_step, name, level, distance_km, elevation_gain_m, source_type, surface, notes, best_time, safety_tags, geom, elevation_profile)
        VALUES
-        ($1, $2, $3, $4, $5, $6, $7, $8, $9, ST_GeogFromText($10), $11)
-       ON CONFLICT (id) DO UPDATE SET
+        ($1, $2, $3, $4, $5, $6, $7, $8, 'curated', $9, $10, $11, $12, ST_GeogFromText($13), $14)
+       ON CONFLICT (slug) DO UPDATE SET
         name = EXCLUDED.name,
         level = EXCLUDED.level,
         distance_km = EXCLUDED.distance_km,
@@ -40,12 +48,15 @@ async function seed() {
         elevation_profile = EXCLUDED.elevation_profile`,
       [
         id,
-        meta.city || parsed.city,
+        slug,
+        city,
         meta.sequence_step || i + 1,
         meta.name || parsed.name,
-        meta.level || parsed.level,
+        level,
         parsed.distanceKm,
         parsed.elevationGainM,
+        meta.surface || 'mixed',
+        meta.notes || null,
         meta.best_time || '6:00 AM - 7:30 AM',
         meta.safety_tags || parsed.safetyTags,
         parsed.wktLineString,

@@ -1,0 +1,16 @@
+{
+  "pune-taljai-morning-hill-loop": {
+    "name": "Taljai Morning Hill Loop",
+    "level": "intermediate",
+    "surface": "trail",
+    "best_time": "6:00 AM - 7:30 AM",
+    "notes": "Rolling hill climb with steady morning runner crowd. Carry water on warmer days."
+  },
+  "pune-saras-baug-loop": {
+    "name": "Saras Baug Park Loop",
+    "level": "just_started",
+    "surface": "park_path",
+    "best_time": "5:30 AM - 8:00 AM",
+    "notes": "Starter sample entry — refresh with npm run pull:osm -- --city=pune. Flat paved park loop ideal for first runs."
+  }
+}

@@ -1,0 +1,22 @@
+[
+  {
+    "slug": "nagpur-walkers-street-loop",
+    "osm_id": "sample-nagpur-walkers-street",
+    "name": "Walkers Street — Jogging Loop",
+    "surface": "asphalt",
+    "distance_km": 2.1,
+    "elevation_gain_m": 6,
+    "is_loop": true,
+    "coordinates": [
+      [79.0698, 21.1516],
+      [79.0725, 21.1528],
+      [79.0756, 21.1539],
+      [79.0782, 21.1544],
+      [79.0778, 21.1525],
+      [79.0748, 21.1514],
+      [79.0718, 21.1507],
+      [79.0698, 21.1516]
+    ],
+    "elevations": [310, 311, 312, 314, 313, 312, 311, 310]
+  }
+]
