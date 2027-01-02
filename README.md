@@ -105,26 +105,25 @@ TrailPin separates **offline geospatial curation** (so runners never wait on ext
 
 ```mermaid
 flowchart LR
-    subgraph Curation["🛰️ Offline Geospatial Pipeline (Per-City Workspace)"]
-        direction TB
-        OSM["Overpass API\n(Parks & Tracks)"] --> Clean["Segment Stitcher\n& Filter"]
-        OSRM["OSRM Foot Router\n(5K / 10K / 16K / 21K)"] --> GPX["manual-gpx/*.gpx"]
-        Clean --> DEM["Open-Meteo DEM\n(Elevation + Hysteresis)"]
+    subgraph Curation["Offline Geospatial Pipeline"]
+        OSM["Overpass API<br/>Parks and Tracks"] --> Clean["Segment Stitcher<br/>and Cleaner"]
+        OSRM["OSRM Foot Router<br/>5K · 10K · 16K · 21K"] --> GPX["manual-gpx/*.gpx"]
+        Clean --> DEM["Open-Meteo DEM<br/>Elevation + Hysteresis"]
         GPX --> DEM
-        Meta["routes.meta.json\n(Overrides & Exclusions)"] --> Feed["feedCity.ts\n+ classifyRoute.ts"]
+        Meta["routes.meta.json<br/>Overrides + Exclusions"] --> Feed["feedCity.ts<br/>+ classifyRoute.ts"]
         DEM --> Feed
     end
 
-    subgraph Cloud["☁️ Production Stack"]
-        DB[("Neon PostGIS\n(routes + spots)")]
-        API["Render Express 5 API\nGET /api/routes\nST_DWithin 200m"]
-        UI["Vercel React 19 + Leaflet\nTop-Bar HUD + Recharts"]
+    subgraph Cloud["Production Cloud Stack"]
+        DB[("Neon PostGIS<br/>routes + spots")]
+        API["Render Express 5 API<br/>/api/routes + ST_DWithin 200m"]
+        UI["Vercel React 19 + Leaflet<br/>Top-Bar HUD + Recharts"]
     end
 
-    Feed -- "Idempotent UPSERT\n(ON CONFLICT slug)" --> DB
+    Feed -->|"Idempotent UPSERT"| DB
     DB <--> API
     API <--> UI
-    UI -- "Sampled Waypoints" --> GMaps["Google Maps / .GPX"]
+    UI -->|"Sampled Waypoints"| GMaps["Google Maps / .GPX"]
 ```
 
 ---
