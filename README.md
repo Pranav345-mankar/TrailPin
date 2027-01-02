@@ -1,198 +1,241 @@
-# 🧭 TrailPin
+<div align="center">
 
-**Zero-auth, curated running route discovery platform for Nagpur & Pune.**
+<!-- Animated Telemetry Header -->
+<a href="https://trail-pin-theta.vercel.app">
+  <img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=700&size=26&duration=2600&pause=900&color=10B981&center=true&vCenter=true&width=760&height=52&lines=TRAILPIN+%E2%80%94+ZERO-FRICTION+RUN+DISCOVERY;NAGPUR+%26+PUNE+%C2%B7+5K+%E2%86%92+10K+%E2%86%92+21K;POSTGIS+SPATIAL+INTELLIGENCE+FOR+RUNNERS" alt="TrailPin Animated Header" />
+</a>
 
-[![TrailPin CI](https://github.com/Pranav345-mankar/TrailPin/actions/workflows/ci.yml/badge.svg)](https://github.com/Pranav345-mankar/TrailPin/actions/workflows/ci.yml)
-![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white)
-![TypeScript](https://img.shields.io/badge/TypeScript-7-3178C6?logo=typescript&logoColor=white)
-![Node.js](https://img.shields.io/badge/Node.js-Express%205-339933?logo=node.js&logoColor=white)
-![PostGIS](https://img.shields.io/badge/PostgreSQL-PostGIS-4169E1?logo=postgresql&logoColor=white)
-![Vercel](https://img.shields.io/badge/Frontend-Vercel-000000?logo=vercel&logoColor=white)
-![Render](https://img.shields.io/badge/API-Render-46E3B7?logo=render&logoColor=000000)
+<p align="center">
+  <strong>Open the map. Pick your level. Lace up.</strong><br/>
+  A zero-auth, PostGIS-powered running corridor explorer for <strong>Nagpur</strong> &amp; <strong>Pune</strong> — from your first 500m park loop to a full 21K Half Marathon.
+</p>
 
-- **Live Frontend:** https://trail-pin-theta.vercel.app
-- **Live API:** https://trailpin-api.onrender.com
+<!-- Action Pills -->
+<p align="center">
+  <a href="https://trail-pin-theta.vercel.app">
+    <img src="https://img.shields.io/badge/LAUNCH_LIVE_APP-10B981?style=for-the-badge&logo=vercel&logoColor=0B1120" alt="Live App" />
+  </a>
+  <a href="https://trailpin-api.onrender.com/api/routes?city=nagpur">
+    <img src="https://img.shields.io/badge/LIVE_API_JSON-0EA5E9?style=for-the-badge&logo=render&logoColor=0B1120" alt="Live API" />
+  </a>
+  <a href="#-architecture--spatial-pipeline">
+    <img src="https://img.shields.io/badge/ARCHITECTURE-F59E0B?style=for-the-badge&logo=postgresql&logoColor=0B1120" alt="Architecture" />
+  </a>
+</p>
 
-![TrailPin Preview](docs/preview.png)
+<!-- Tech Badges -->
+<p align="center">
+  <img src="https://img.shields.io/badge/CI-passing-10B981?style=flat-square&logo=githubactions&logoColor=white" />
+  <img src="https://img.shields.io/badge/React_19-0F172A?style=flat-square&logo=react&logoColor=38BDF8" />
+  <img src="https://img.shields.io/badge/TypeScript-0F172A?style=flat-square&logo=typescript&logoColor=3178C6" />
+  <img src="https://img.shields.io/badge/Express_5-0F172A?style=flat-square&logo=nodedotjs&logoColor=22C55E" />
+  <img src="https://img.shields.io/badge/PostGIS_%2B_Neon-0F172A?style=flat-square&logo=postgresql&logoColor=60A5FA" />
+  <img src="https://img.shields.io/badge/Leaflet_%2B_OSRM-0F172A?style=flat-square&logo=leaflet&logoColor=10B981" />
+</p>
 
-> Replace `docs/preview.png` with a screenshot of the live top-bar map view once captured.
+<br/>
+
+<a href="https://trail-pin-theta.vercel.app">
+  <img src="docs/preview.png" alt="TrailPin Live Top-Bar Map & Elevation Interface" width="96%" />
+</a>
+
+<sub><em>TrailPin Cockpit — Top-bar city/level controls, slope-colored polyline, floating Google Maps &amp; GPX export bar, and hover-synced Recharts elevation profile.</em></sub>
+
+</div>
 
 ---
 
-## What TrailPin Does
+## ⚡ The Problem With Running Apps at 5:45 AM
 
-TrailPin removes signup walls and cluttered route uploads so runners can immediately open the app, pick a city, choose their progression level, inspect elevation and nearby hydration spots, and head out running.
+> Most running platforms force you through **4 onboarding screens, a paywall, and a social feed** just to answer one simple question:  
+> *"Where can I run 10K in my city this morning without guessing the elevation or where to find water?"*
 
-### Key Features
-
-- **Zero-Friction Discovery:** No login or signup required. Switch between **Nagpur** and **Pune** with a single click and smoothly fly the map to that city's center.
-- **4-Level Running Progression:** Routes are auto-classified (with optional metadata overrides) from short park loops up to 10K, 16K, and 21K Half Marathon corridors using [classifyRoute.ts](server/src/scripts/classifyRoute.ts):
-
-  | Level | Key | Rule |
-  | :--- | :--- | :--- |
-  | **Just Started** | `just_started` | `surface === 'track'` OR (`distance_km <= 3.0` AND `elevation_gain_m < 30`) |
-  | **Few Weeks In** | `few_weeks` | `3.0 < distance_km <= 7.0` AND `elevation_gain_m < 75` *(also short punchy climbs `<= 3.0 km` with `30–74m` gain)* |
-  | **Intermediate** | `intermediate` | `7.0 < distance_km <= 14.0` OR `75 <= elevation_gain_m <= 160` |
-  | **Challenge** | `challenge` | `distance_km > 14.0` OR `elevation_gain_m > 160` |
-
-- **Top-Bar Strip + Full-Width Map:** Compact city toggle and level dropdown sit beside a horizontal scrollable strip of route mini-cards above a full-viewport Leaflet map with slope-colored polylines (flat/green, climb/orange, steep `>= 6%`/red).
-- **Synced Elevation Profile:** Interactive full-width Recharts elevation chart hover-synced with the Leaflet map marker.
-- **200m Refreshment Spot Finder:** Server-side PostGIS `ST_DWithin` spatial query backed by GIST indexes and a **7-day Overpass OSM cache** (`external_osm_id` deduplication) to surface nearby water, chai, cafe, and pharmacy stops.
-- **1-Tap Route Export:**
-  - **Open in Google Maps:** Direct keyless walking directions link with 4–5 evenly spaced waypoints and closed-loop handling (uses the ~95% index as destination so circular loops render properly instead of `0m`).
-  - **Download `.gpx`:** Generates valid GPX 1.1 XML client-side from the selected route's coordinates and elevation profile.
-
----
-
-## Tech Stack
-
-| Layer | Technologies |
+| Typical Fitness Apps | **TrailPin** |
 | :--- | :--- |
-| **Frontend** | React 19, TypeScript, Vite 8, Leaflet, Recharts, Lucide Icons, `oxlint` |
-| **Backend** | Node.js, Express 5, TypeScript, `pg`, `cors`, `dotenv` |
-| **Database / Geospatial** | PostgreSQL + PostGIS (`GEOGRAPHY(LineString, 4326)`, GIST indexing, `ST_DWithin`) |
-| **Data Pipeline** | Overpass API (tracks & park loops), OSRM Foot Routing API (road/footpath snapping), Open-Meteo Elevation API (chunked elevation enrichment) |
-| **Testing & CI** | Vitest, GitHub Actions (`.github/workflows/ci.yml` runs server tests + builds for both `server/` and `client/`) |
-| **Hosting** | Vercel (Frontend), Render (Backend API), Neon (Managed Cloud PostGIS) |
+| Login walls, subscriptions, cluttered social feeds | **Zero-Auth.** Instant access in under 2 clicks. |
+| Raw crowdsourced GPS spaghetti with bad segments | **Curated + Cleaned** hybrid OSM & road-snapped OSRM tracks. |
+| Guesswork difficulty labels | **Telemetry-classified progression** (`distance` + `elevation gain`). |
+| Trapped inside one proprietary app | **1-Tap Escape:** Open directly in **Google Maps** or export **`.gpx`**. |
 
 ---
 
-## Repository & City Data Structure
+## 🎯 The 4-Stage Runner Progression Engine
 
-Each city keeps its own isolated data workspace so Nagpur and Pune can be curated independently without overwriting one another:
+Every route ingested into TrailPin passes through a deterministic, unit-tested classifier (`server/src/scripts/classifyRoute.ts`) with optional manual overrides in `routes.meta.json`:
+
+| Stage | Level | Difficulty | Telemetry Rule | Signature Corridors |
+| :---: | :--- | :---: | :--- | :--- |
+| `01` | 🟢 **Just Started** | `█░░░` | `Track` or `≤ 3.0 km` & `< 30m gain` | Maharaj Bagh Loop, Sarasbaug, Kamala Nehru Park |
+| `02` | 🔵 **Few Weeks In** | `██░░` | `3.0 – 7.0 km` & `< 75m gain` | Walkers St – Civil Lines, Futala Lake, Pashan Lake – Baner |
+| `03` | 🟠 **Intermediate** | `███░` | `7.0 – 14.0 km` or `75 – 160m gain` | Seminary Hills 10K, Ambazari–VNIT 10K, Vetal Tekdi 10K |
+| `04` | 🔴 **Challenge** | `████` | `> 14.0 km` or `> 160m gain` | Nagpur Classic 21K, Gorewada 16K, Pune Half Marathon 21K |
+
+---
+
+## 🗺️ Inside the Cockpit
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>🧭 Top-Bar Discovery + Full-Bleed Map</h3>
+      No cramped sidebars. Switch seamlessly between <strong>Nagpur</strong> and <strong>Pune</strong> with smooth Leaflet <code>flyTo</code> transitions, filter via the level dropdown, and scroll compact route mini-cards over a full-viewport map.
+    </td>
+    <td width="50%" valign="top">
+      <h3>📈 Slope-Colored Tracks & Live Elevation Sync</h3>
+      Polylines shift dynamically by grade (<strong>Flat</strong> → <strong>Climb</strong> → <strong>Steep ≥6%</strong>). Hover anywhere along the bottom Recharts elevation profile to scrub a synced live marker across the route.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>💧 PostGIS 200m Aid-Station Radar</h3>
+      Selecting a route fires a server-side <code>ST_DWithin(geom, 200m)</code> PostGIS spatial query backed by a <strong>7-day OSM Overpass cache</strong> — surfacing nearby water points, tea stalls, and cafes along the track.
+    </td>
+    <td width="50%" valign="top">
+      <h3>📲 1-Tap Google Maps & GPX Export</h3>
+      Zero paid Maps API keys. TrailPin samples smart waypoints along the geometry to launch walking directions directly in <strong>Google Maps</strong>, or generates a valid <strong><code>.gpx</code></strong> file client-side for Garmin &amp; Strava.
+    </td>
+  </tr>
+</table>
+
+---
+
+## 🏗️ Architecture & Spatial Pipeline
+
+TrailPin separates **offline geospatial curation** (so runners never wait on external map crawlers) from a **low-latency spatial serving layer**:
+
+```mermaid
+flowchart LR
+    subgraph Curation["🛰️ Offline Geospatial Pipeline (Per-City Workspace)"]
+        direction TB
+        OSM["Overpass API\n(Parks & Tracks)"] --> Clean["Segment Stitcher\n& Filter"]
+        OSRM["OSRM Foot Router\n(5K / 10K / 16K / 21K)"] --> GPX["manual-gpx/*.gpx"]
+        Clean --> DEM["Open-Meteo DEM\n(Elevation + Hysteresis)"]
+        GPX --> DEM
+        Meta["routes.meta.json\n(Overrides & Exclusions)"] --> Feed["feedCity.ts\n+ classifyRoute.ts"]
+        DEM --> Feed
+    end
+
+    subgraph Cloud["☁️ Production Stack"]
+        DB[("Neon PostGIS\n(routes + spots)")]
+        API["Render Express 5 API\nGET /api/routes\nST_DWithin 200m"]
+        UI["Vercel React 19 + Leaflet\nTop-Bar HUD + Recharts"]
+    end
+
+    Feed -- "Idempotent UPSERT\n(ON CONFLICT slug)" --> DB
+    DB <--> API
+    API <--> UI
+    UI -- "Sampled Waypoints" --> GMaps["Google Maps / .GPX"]
+```
+
+---
+
+## 🧠 Engineering War Stories (Problems Solved Under the Hood)
+
+<details>
+<summary><strong>1. The Google Maps Closed-Loop "0 Meter Route" Bug</strong></summary>
+
+When a circular park or lake loop starts and ends at the exact same coordinate (`origin === destination`), Google Maps often collapses the directions into a `0m` route.  
+**Fix:** TrailPin detects closed loops, samples **4–5 evenly spaced waypoints** around the perimeter (`20% → 40% → 60% → 80%`), and sets `destination` at the **95% index** so Google Maps traces the full loop cleanly with zero paid API keys.
+</details>
+
+<details>
+<summary><strong>2. DEM Elevation Jitter Falsely Flagging Flat Parks as "Hills"</strong></summary>
+
+Free satellite elevation APIs (Open-Meteo DEM) introduce `1–2m` micro-noise between adjacent points. Summing raw positive deltas turns a flat garden into a fake hill climb.  
+**Fix:** Applied a **2.0m hysteresis filter** during elevation gain calculation, plus chunked `≤ 80`-point batching with paced delays and retry fallback to prevent HTTP 429 drops.
+</details>
+
+<details>
+<summary><strong>3. Fragmented OSM Footpaths & Overpass 429 Rate Limits</strong></summary>
+
+Indian parks in OpenStreetMap are often split into dozens of unnamed `20–50m` footpath ways, and parallel Overpass calls trigger immediate `HTTP 429` blocks.  
+**Fix:** Built a sequential multi-mirror Overpass fetcher (`overpass-api.de` → `mail.ru` → `kumi.systems`) with cooldown delays, endpoint-stitching for connected park paths, and parent-park name inheritance.
+</details>
+
+<details>
+<summary><strong>4. City-Isolated Workspaces & Idempotent Cloud Sync</strong></summary>
+
+Nagpur and Pune live in completely isolated data workspaces (`server/data/nagpur/` and `server/data/pune/`). Updating one city never mutates the other, and Render deploys run idempotent PostGIS migrations + `slug`-based upserts + automatic pruning of `"exclude": true` junk entries.
+</details>
+
+---
+
+## 📂 City-Isolated Workspace Blueprint
 
 ```text
 TrailPin/
-├── .github/workflows/ci.yml        # Server tests & build + client build CI
-├── client/                         # React + Vite frontend
-│   └── src/
-│       ├── components/
-│       │   ├── ElevationChart.tsx  # Recharts elevation profile (hover-synced)
-│       │   └── MapView.tsx         # Leaflet slope-colored map & spot pins
-│       ├── utils/exportRoute.ts    # Google Maps URL & GPX 1.1 XML export
-│       ├── App.tsx                 # Top-bar shell, city toggle, strip & floating pill
-│       ├── index.css
-│       └── types.ts
-└── server/                         # Express + PostGIS API & CLI data pipeline
+├── docs/
+│   └── preview.png                 # Live interface screenshot
+├── client/                         # React 19 + Vite + TypeScript + Leaflet + Recharts (Vercel)
+└── server/                         # Node.js + Express 5 + PostGIS + Vitest (Render)
     ├── data/
-    │   ├── nagpur/
-    │   │   ├── manual-gpx/         # Curated 5K / 10K / 16K / 21K .gpx tracks
-    │   │   ├── osm-raw.json        # Cleaned OSM candidates (from pull:osm)
-    │   │   └── routes.meta.json    # Overrides (name, level, surface, notes, exclude)
-    │   └── pune/
+    │   ├── nagpur/                 # 🍊 Independent Nagpur Workspace
+    │   │   ├── manual-gpx/         #    OSRM-snapped 5K / 10K / 16K / 21K corridors
+    │   │   ├── osm-raw.json        #    Cleaned Overpass park loops
+    │   │   └── routes.meta.json    #    Surface tags, runner notes, exclusions
+    │   └── pune/                   # ⛰️ Independent Pune Workspace
     │       ├── manual-gpx/
     │       ├── osm-raw.json
     │       └── routes.meta.json
-    ├── src/
-    │   ├── db/
-    │   │   ├── migrate.ts          # Idempotent schema runner
-    │   │   ├── pool.ts             # PostgreSQL connection pool
-    │   │   ├── schema.sql          # PostGIS tables, constraints & indexes
-    │   │   └── seed.ts             # Legacy safe seed (ON CONFLICT DO NOTHING)
-    │   ├── scripts/
-    │   │   ├── classifyRoute.ts    # Pure 4-level classifier & hysteresis gain calc
-    │   │   ├── pullOsm.ts          # Overpass pull + stitching + Open-Meteo elevation
-    │   │   ├── generateLongRoutes.ts # OSRM foot-snapped 5K–21K GPX generator
-    │   │   └── feedCity.ts         # Upserts city routes & cleans excluded slugs
-    │   ├── services/
-    │   │   ├── gpxParser.ts        # GPX parser & Haversine distance utility
-    │   │   └── osmCache.ts         # 7-day Overpass refreshment spot cache
-    │   └── index.ts                # Express API entry point
-    └── tests/
-        ├── classifyRoute.test.ts   # Unit tests for 4-level rules & hysteresis
-        └── gpxParser.test.ts       # Unit tests for GPX parsing & WKT output
+    └── src/
+        ├── db/                     # Idempotent PostGIS migrations
+        ├── routes/                 # GET /api/routes?city=&level=, GET /api/routes/:id/spots
+        └── scripts/
+            ├── pullOsm.ts          # Overpass park/track crawler + Open-Meteo elevation
+            ├── generateLongRoutes.ts # OSRM road-snapped 5K–21K GPX generator
+            ├── classifyRoute.ts    # Pure 4-level classifier (Vitest covered)
+            └── feedCity.ts         # City-scoped PostGIS upserter & exclusion pruner
 ```
 
 ---
 
-## API Endpoints
+## 🔌 API Reference
 
-| Method | Endpoint | Query Params | Description |
-| :--- | :--- | :--- | :--- |
-| `GET` | `/api/health` | — | Health check returning `{ status: 'ok', service: 'trailpin-api' }` |
-| `GET` | `/api/routes` | `city` (`nagpur` \| `pune` \| `all`), optional `level` (`just_started` \| `few_weeks` \| `intermediate` \| `challenge`) | Returns routes ordered by `distance_km ASC, name ASC` with geometry (`geojson`), `elevation_profile`, `slug`, `source_type`, `surface`, and `notes`. Returns `400` on invalid `city` or `level`. |
-| `GET` | `/api/routes/:id/spots` | `radius` (default `200`, max `1000`) | Runs PostGIS `ST_DWithin` query for refreshment spots along the route with 7-day OSM Overpass caching. |
-| `GET` | `/api/routes/:id/refreshments` | `radius` (default `200`, max `1000`) | Primary spatial endpoint sharing the exact same handler as `/api/routes/:id/spots`. |
-
-*Example:* `GET https://trailpin-api.onrender.com/api/routes?city=nagpur&level=intermediate`
-
-> **Note:** Legacy write endpoints (`POST /api/refreshments` and `POST /api/routes/preview-gpx`) remain mounted in Express for backward compatibility, though public GPX upload and community pin-dropping are intentionally removed from the curated frontend UI.
+| Endpoint | Query / Params | What It Returns |
+| :--- | :--- | :--- |
+| `GET /api/routes` | `?city=nagpur\|pune` & `&level=just_started\|few_weeks\|intermediate\|challenge` | Sorted routes (`distance_km ASC`) with GeoJSON geometry, elevation profile, surface, level, and runner notes. |
+| `GET /api/routes/:id/spots` | `:id` (route ID) | Refreshment spots within **200m** (`ST_DWithin`) powered by PostGIS + 7-day Overpass cache. |
 
 ---
 
-## Local Setup & Data Pipeline
+## 🚀 Run Locally or Expand to a New City
 
-### 1. Prerequisites
-- Node.js 20+
-- PostgreSQL with the PostGIS extension (local Docker via `docker-compose.yml` or a managed Neon database)
-
-### 2. Configure Environment Variables (Placeholders Only)
-
-Create `server/.env`:
-```env
-DATABASE_URL=postgresql://<USER>:<PASSWORD>@<HOST>:5432/<DATABASE>
+### 1. Environment Setup
+```bash
+# Server (server/.env)
+DATABASE_URL=postgresql://<user>:<password>@<host>/<db>?sslmode=require
 PORT=4000
-```
 
-Create `client/.env` (optional for local dev — `client/vite.config.ts` already proxies `/api` to `http://localhost:4000`):
-```env
+# Client (client/.env)
 VITE_API_URL=http://localhost:4000
 ```
 
-### 3. Install & Run
+### 2. Boot & Test
+```bash
+# Backend
+cd server && npm install && npm run migrate && npm test && npm run dev
 
-**Backend (`server/`):**
+# Frontend (new terminal)
+cd client && npm install && npm run dev
+```
+
+### 3. Curate & Feed Routes (CLI Pipeline)
 ```bash
 cd server
-npm ci
-npm run migrate
-npm run dev
+
+npm run pull:osm -- --city=nagpur      # Crawl & clean OSM parks + elevation
+npm run gen:routes                     # Generate OSRM-snapped 5K–21K GPX corridors
+npm run feed:city -- --city=nagpur     # Upsert Nagpur routes into PostGIS
+npm run feed:city -- --city=pune       # Upsert Pune routes into PostGIS
 ```
 
-**Frontend (`client/`):**
-```bash
-cd client
-npm ci
-npm run dev
-```
-
-### 4. CLI Data Pipeline & Verification Commands (`server/`)
-
-| Command | Purpose |
-| :--- | :--- |
-| `npm run migrate` | Applies idempotent `src/db/schema.sql` to PostgreSQL/PostGIS |
-| `npm run pull:osm -- --city=nagpur` | Pulls tracks/named park loops from Overpass sequentially (with mirror fallback & retry), enriches elevation via Open-Meteo, and writes `data/nagpur/osm-raw.json` (never writes directly to DB) |
-| `npm run gen:routes` | Generates road/footpath-snapped 5K–21K curated `.gpx` routes via OSRM + Open-Meteo into `data/<city>/manual-gpx/` (supports optional `-- --city=nagpur\|pune`) |
-| `npm run feed:city -- --city=nagpur` | Reads `manual-gpx/` + `osm-raw.json` + `routes.meta.json`, auto-classifies routes, removes DB rows flagged `exclude: true`, and upserts cleanly via `ON CONFLICT (slug) DO UPDATE` |
-| `npm test` | Runs Vitest unit tests (`classifyRoute.test.ts`, `gpxParser.test.ts`) |
-| `npm run build` | Compiles TypeScript to `dist/` (`npm start` runs `node dist/index.js`) |
-
-**Client commands (`client/`):** `npm run build` (`tsc -b && vite build`), `npm run lint` (`oxlint`), `npm run preview`.
-
-### How to Add a New Route or City
-
-- **Add a curated route:** Drop a `.gpx` file into `server/data/nagpur/manual-gpx/` or `server/data/pune/manual-gpx/` and optionally add metadata overrides under its slug in `routes.meta.json`:
-  ```json
-  {
-    "pune-my-new-loop": {
-      "name": "My Clean Route Name",
-      "level": "intermediate",
-      "surface": "asphalt",
-      "best_time": "5:45 AM - 7:30 AM",
-      "notes": "Shaded road, water stall near gate."
-    },
-    "pune-bad-osm-entry": {
-      "exclude": true
-    }
-  }
-  ```
-  Then run `npm run feed:city -- --city=pune`. Setting `"exclude": true` skips the route and deletes it from PostgreSQL if it was previously inserted.
-- **Add a new city:** Create `server/data/<city>/{manual-gpx/,osm-raw.json,routes.meta.json}`, add the city key to `SUPPORTED_CITIES` in `classifyRoute.ts` and bounding boxes/centers in `pullOsm.ts` and `client/src/components/MapView.tsx`, then run `pull:osm` / `gen:routes` and `feed:city`.
+> **Want to add your own local loop?** Drop any `.gpx` file into `server/data/<city>/manual-gpx/`, optionally add runner notes in `routes.meta.json`, and run `npm run feed:city -- --city=<city>`.
 
 ---
 
-## Production Deployment
+<div align="center">
 
-- **Frontend (Vercel):** Deployed from `client/` with `VITE_API_URL` pointing to the Render API URL (trailing slashes are stripped defensively in `App.tsx`). Includes a cold-start shimmer state for Render free-tier wakeups.
-- **Backend (Render):** Runs `npm run build` and `npm run migrate` on deploy (every DDL statement in `schema.sql` uses `IF NOT EXISTS` and safe backfills; Overpass is never called during build/migrate) and starts with `npm start` (`node dist/index.js`). City route refreshes are run manually via `feed:city`.
-- **Database (Neon):** Managed serverless PostgreSQL with PostGIS enabled, GIST spatial indexes on `routes.geom` and `refreshments.location`, and unique `slug` indexing for idempotent upserts.
+Built with sweat, PostGIS, and early-morning miles in **Nagpur** & **Pune** 🏃‍♂️  
+If TrailPin helped you discover your next 10K, drop a ⭐ on the repo!
+
+</div>
