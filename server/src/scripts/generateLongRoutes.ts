@@ -18,8 +18,8 @@ import { computeElevationGainM, type CityKey } from './classifyRoute';
 const OSRM_BASE = 'https://router.project-osrm.org/route/v1/foot';
 const OPEN_METEO_URL = 'https://api.open-meteo.com/v1/elevation';
 const OPEN_METEO_CHUNK_SIZE = 80;
-const OPEN_METEO_DELAY_MS = 1200;
-const MAX_GPX_POINTS = 220;
+const OPEN_METEO_DELAY_MS = 1800;
+const MAX_GPX_POINTS = 150;
 const REQUEST_USER_AGENT = 'TrailPin-RouteBuilder/1.0';
 
 interface RouteSpec {
@@ -38,10 +38,9 @@ const ROUTE_SPECS: RouteSpec[] = [
     name: 'Walkers Street – Civil Lines Loop',
     waypoints: [
       [79.0708, 21.1519], // Walkers St
-      [79.0752, 21.1449], // Maharaj Bagh Rd
-      [79.0802, 21.1502], // Zero Mile / Civil Lines east
-      [79.0748, 21.1558], // Civil Lines (High Court / Ravi Bhavan)
-      [79.0721, 21.1501], // GPO Square
+      [79.0748, 21.1470], // Maharaj Bagh Rd
+      [79.0772, 21.1512], // GPO Square / Civil Lines east
+      [79.0740, 21.1552], // Civil Lines (High Court / Ravi Bhavan)
       [79.0708, 21.1519], // Back to Walkers St
     ],
   },
@@ -53,8 +52,7 @@ const ROUTE_SPECS: RouteSpec[] = [
       [79.0452, 21.1544], // Futala Lake promenade
       [79.0488, 21.1515], // Telankhedi Garden
       [79.0518, 21.1460], // Bharat Nagar / Amravati Rd
-      [79.0410, 21.1482], // West Amravati Rd
-      [79.0405, 21.1555], // Futala Lake west side
+      [79.0422, 21.1485], // West Amravati Rd
       [79.0452, 21.1544], // Back to Futala Lake
     ],
   },
@@ -65,11 +63,9 @@ const ROUTE_SPECS: RouteSpec[] = [
     waypoints: [
       [79.0708, 21.1519], // Walkers St
       [79.0649, 21.1612], // Japanese Garden
-      [79.0545, 21.1645], // Seminary Hills
+      [79.0562, 21.1628], // Seminary Hills
       [79.0528, 21.1688], // TV Tower Rd
-      [79.0445, 21.1650], // Vayusena Nagar
-      [79.0565, 21.1552], // Civil Lines west
-      [79.0748, 21.1558], // Civil Lines
+      [79.0620, 21.1585], // Civil Lines north
       [79.0708, 21.1519], // Walkers St
     ],
   },
@@ -80,10 +76,9 @@ const ROUTE_SPECS: RouteSpec[] = [
     waypoints: [
       [79.0440, 21.1292], // Ambazari Garden
       [79.0516, 21.1258], // VNIT Campus Rd
-      [79.0490, 21.1190], // Subhash Nagar
-      [79.0630, 21.1372], // Shankar Nagar
-      [79.0518, 21.1460], // Bharat Nagar / Amravati Rd
-      [79.0452, 21.1544], // Futala Lake
+      [79.0608, 21.1322], // Shankar Nagar south
+      [79.0535, 21.1408], // Dharampeth / Bharat Nagar
+      [79.0470, 21.1445], // Amravati Rd
       [79.0440, 21.1292], // Ambazari Garden
     ],
   },
@@ -101,8 +96,6 @@ const ROUTE_SPECS: RouteSpec[] = [
       [79.0790, 21.1325], // Dhantoli
       [79.0833, 21.1430], // Sitabuldi
       [79.0806, 21.1498], // Zero Mile
-      [79.0748, 21.1585], // Civil Lines north loop
-      [79.0649, 21.1612], // Japanese Garden
       [79.0708, 21.1519], // Back to Walkers St
     ],
   },
@@ -112,11 +105,10 @@ const ROUTE_SPECS: RouteSpec[] = [
     name: 'Seminary Hills – Gorewada Endurance 16K',
     waypoints: [
       [79.0708, 21.1519], // Civil Lines
-      [79.0545, 21.1645], // Seminary Hills
-      [79.0470, 21.1820], // Katol Rd
-      [79.0355, 21.1865], // Gorewada Lakefront
-      [79.0410, 21.1965], // Gorewada north loop
-      [79.0470, 21.1820], // Katol Rd return
+      [79.0598, 21.1608], // Seminary Hills
+      [79.0498, 21.1745], // Katol Rd
+      [79.0425, 21.1795], // Gorewada approach turnaround
+      [79.0498, 21.1745], // Katol Rd return
       [79.0649, 21.1612], // Japanese Garden
       [79.0708, 21.1519], // Civil Lines
     ],
@@ -128,11 +120,11 @@ const ROUTE_SPECS: RouteSpec[] = [
     filename: 'pashan-lake-baner-loop.gpx',
     name: 'Pashan Lake – Baner Loop',
     waypoints: [
-      [73.7885, 18.5382], // Pashan Lake
-      [73.7765, 18.5480], // Sus Rd
-      [73.7885, 18.5540], // Baner-Pashan Link Rd
-      [73.7965, 18.5435], // Pashan east approach
-      [73.7885, 18.5382], // Back to Pashan Lake
+      [73.7905, 18.5385], // Pashan Lake
+      [73.7865, 18.5408], // Sus Rd approach
+      [73.7918, 18.5432], // Baner–Pashan link edge
+      [73.7950, 18.5398], // Pashan east
+      [73.7905, 18.5385], // Back to Pashan Lake
     ],
   },
   {
@@ -142,8 +134,7 @@ const ROUTE_SPECS: RouteSpec[] = [
     waypoints: [
       [73.8965, 18.5042], // Empress Botanical Garden
       [73.9035, 18.5088], // Race Course Rd
-      [73.9070, 18.5005], // Turf Club east
-      [73.9025, 18.4965], // Wanowrie Rd
+      [73.9025, 18.4990], // Wanowrie Rd
       [73.8965, 18.5042], // Empress Garden
     ],
   },
@@ -152,14 +143,12 @@ const ROUTE_SPECS: RouteSpec[] = [
     filename: 'sppu-senapati-bapat-10k.gpx',
     name: 'SPPU (Pune University) – Senapati Bapat 10K',
     waypoints: [
-      [73.8295, 18.5515], // University Circle / SPPU
-      [73.8280, 18.5390], // Chatushrungi
+      [73.8330, 18.5370], // University Circle / Chatushrungi
       [73.8295, 18.5285], // SB Rd
-      [73.8318, 18.5162], // Law College Rd
-      [73.8390, 18.5190], // Bhandarkar Rd
+      [73.8330, 18.5175], // Law College Rd
       [73.8418, 18.5260], // FC Rd
       [73.8425, 18.5385], // Shivajinagar / Ganeshkhind Rd
-      [73.8295, 18.5515], // University Circle
+      [73.8330, 18.5370], // University Circle
     ],
   },
   {
@@ -167,13 +156,12 @@ const ROUTE_SPECS: RouteSpec[] = [
     filename: 'vetal-tekdi-law-college-pashan-10k.gpx',
     name: 'Vetal Tekdi – Law College – Pashan 10K',
     waypoints: [
-      [73.8318, 18.5162], // Law College Rd
-      [73.8165, 18.5165], // ARAI / Vetal Tekdi access
-      [73.8255, 18.5345], // Gokhalenagar
-      [73.8095, 18.5415], // Pashan Rd
-      [73.8295, 18.5515], // University Rd / Circle
-      [73.8390, 18.5295], // Model Colony / Shivajinagar edge
-      [73.8318, 18.5162], // Law College Rd
+      [73.8330, 18.5175], // Law College Rd
+      [73.8285, 18.5180], // Vetal Tekdi foothill access
+      [73.8260, 18.5315], // Gokhalenagar
+      [73.8330, 18.5370], // University Rd / Circle
+      [73.8390, 18.5260], // Bhandarkar / FC Rd
+      [73.8330, 18.5175], // Law College Rd
     ],
   },
   {
@@ -185,11 +173,8 @@ const ROUTE_SPECS: RouteSpec[] = [
       [73.8525, 18.5105], // Tilak Rd
       [73.8415, 18.5158], // Deccan
       [73.8418, 18.5260], // FC Rd
-      [73.8295, 18.5515], // University Circle
-      [73.8075, 18.5585], // Aundh (Parihar Chowk)
-      [73.7865, 18.5590], // Baner Rd
-      [73.7920, 18.5415], // Pashan Rd
-      [73.8095, 18.5415], // Pashan-NCL
+      [73.8330, 18.5370], // University Circle
+      [73.8165, 18.5445], // Pashan Rd / Aundh corridor
       [73.8295, 18.5285], // SB Rd
       [73.8515, 18.5305], // Shivajinagar
       [73.8531, 18.5015], // Back to Sarasbaug
@@ -202,12 +187,11 @@ const ROUTE_SPECS: RouteSpec[] = [
     waypoints: [
       [73.8531, 18.5015], // Sarasbaug
       [73.8475, 18.4955], // Parvati Foothills
-      [73.8325, 18.4895], // Sinhagad Rd corridor
-      [73.8430, 18.4820], // Parvati/Sahakarnagar west
-      [73.8535, 18.4885], // Sahakarnagar
-      [73.8475, 18.4745], // Taljai Hills access
-      [73.8565, 18.4785], // Padmavati
-      [73.8655, 18.4785], // Bibwewadi
+      [73.8415, 18.4875], // Sinhagad Rd corridor
+      [73.8525, 18.4855], // Sahakarnagar
+      [73.8485, 18.4775], // Taljai Hills access
+      [73.8575, 18.4795], // Padmavati
+      [73.8625, 18.4885], // Bibwewadi
       [73.8585, 18.5010], // Swargate
       [73.8531, 18.5015], // Sarasbaug
     ],
@@ -342,10 +326,11 @@ async function fetchOpenMeteoElevations(coords: [number, number][]): Promise<num
     }
 
     if (!chunkEles) {
+      const carryEle = result.length > 0 ? result[result.length - 1] : 0;
       console.warn(
-        `    ⚠️ Open-Meteo failed for chunk ${i} (${chunk.length} pts), falling back to 0m`
+        `    ⚠️ Open-Meteo failed for chunk ${i} (${chunk.length} pts), carrying forward ${carryEle}m instead of 0m spike`
       );
-      chunkEles = new Array(chunk.length).fill(0);
+      chunkEles = new Array(chunk.length).fill(carryEle);
     }
 
     result.push(...chunkEles);
